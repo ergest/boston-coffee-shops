@@ -1,0 +1,367 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Boston Coffee Shops</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+<script src="data/shops.js"></script>
+<style>
+  :root {
+    --bg: #f7f6f2; --panel: #ffffff; --fg: #1c1c1a; --muted: #6a6a64; --line: #e3e1da; --hover: #f1efe8;
+    --accent: #0b5cad; --accent-fg: #ffffff; --chip: #ecebe5;
+    --open: #1f8a5b; --closed: #9b9a93; --unknown: #2463b8;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #141413; --panel: #1d1d1b; --fg: #ecebe6; --muted: #9b9a93; --line: #2e2e2b; --hover: #252523;
+      --accent: #6aa9ec; --accent-fg: #0d1b2a; --chip: #262624;
+      --open: #5fcf9a; --closed: #6a6a64; --unknown: #7eaef0;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--fg); font: 15px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  main { max-width: 860px; margin: 0 auto; padding: 20px 16px 60px; }
+  header h1 { font-size: 1.5rem; margin: 0; letter-spacing: -.01em; }
+  header p { margin: 2px 0 0; color: var(--muted); font-size: .85rem; }
+  button { font: inherit; color: inherit; }
+  a { color: var(--accent); }
+
+  .controls { position: sticky; top: 0; z-index: 1100; background: var(--bg); padding: 10px 0 8px; }
+  .top { display: flex; gap: 8px; align-items: center; }
+  .top input[type=search] { flex: 1 1 auto; min-width: 0; }
+  input[type=search] { font: inherit; font-size: .88rem; color: var(--fg); background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 5px 10px; }
+  .chip { font-size: .8rem; border: 1px solid var(--line); background: var(--chip); border-radius: 999px; padding: 3px 10px; cursor: pointer; white-space: nowrap; }
+  .chip[aria-pressed=true] { background: var(--fg); border-color: var(--fg); color: var(--bg); }
+  .chip:disabled { opacity: .45; cursor: default; }
+  .row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; padding-top: 8px; }
+  select { font: inherit; font-size: .8rem; color: var(--fg); background: var(--chip); border: 1px solid var(--line); border-radius: 999px; padding: 3px 8px; cursor: pointer; }
+  .clear { font-size: .8rem; color: var(--accent); background: none; border: 0; cursor: pointer; padding: 0; }
+  .count { color: var(--muted); font-size: .8rem; margin-left: auto; }
+
+  /* City multi-select */
+  .cities { position: relative; }
+  .cities summary { list-style: none; }
+  .cities summary::-webkit-details-marker { display: none; }
+  .cities summary::after { content: " ▾"; font-size: .7rem; }
+  .cities[open] summary { background: var(--fg); color: var(--bg); border-color: var(--fg); }
+  .cities .menu { position: absolute; top: calc(100% + 6px); left: 0; z-index: 1200; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 6px; box-shadow: 0 8px 24px rgb(0 0 0 / .15); min-width: 200px; max-height: 60vh; overflow-y: auto; }
+  .cities label { display: flex; gap: 8px; align-items: center; padding: 4px 8px; border-radius: 6px; font-size: .88rem; cursor: pointer; }
+  .cities label:hover { background: var(--hover); }
+  .cities label span { margin-left: auto; color: var(--muted); font-size: .78rem; }
+
+  /* Map */
+  #mapwrap { margin: 4px 0 12px; border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
+  #map { height: 55vh; min-height: 320px; }
+  .pop { font-size: .85rem; line-height: 1.5; }
+  .pop strong { font-size: .95rem; }
+
+  /* List */
+  .shop { display: grid; grid-template-columns: 64px minmax(0, 1fr); gap: 0 12px; padding: 8px 6px; border-bottom: 1px solid var(--line); cursor: pointer; border-radius: 6px; }
+  .shop:hover { background: var(--hover); }
+  .time { font-variant-numeric: tabular-nums; font-size: .8rem; font-weight: 600; padding-top: 2px; }
+  .time.open { color: var(--open); }
+  .time.closed { color: var(--closed); font-weight: 400; }
+  .time.tba { color: var(--muted); font-weight: 400; }
+  .title { font-weight: 600; line-height: 1.3; }
+  .title a { color: inherit; text-decoration: none; }
+  .title a:hover { text-decoration: underline; }
+  .sub { color: var(--muted); font-size: .82rem; margin-top: 1px; display: flex; flex-wrap: wrap; gap: 0 8px; align-items: center; }
+  .badge { font-size: .72rem; font-weight: 700; color: var(--open); border: 1px solid currentColor; border-radius: 4px; padding: 0 4px; }
+  .hrs { font-size: .78rem; }
+  .shop.open-row { background: var(--panel); box-shadow: 0 1px 0 var(--line), 0 0 0 1px var(--line); }
+  .more { grid-column: 2; display: none; }
+  .shop.open-row .more { display: block; }
+  .more p { margin: 6px 0 0; font-size: .88rem; }
+  .note { font-style: italic; }
+  .actions { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 2px; align-items: center; }
+  .btn { font-size: .8rem; text-decoration: none; border-radius: 7px; padding: 4px 10px; border: 1px solid var(--line); color: var(--fg); background: var(--panel); cursor: pointer; }
+  .btn.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-fg); }
+  .empty { color: var(--muted); padding: 40px 0; text-align: center; }
+  code { background: var(--chip); padding: 1px 5px; border-radius: 4px; font-size: .88em; }
+  footer { margin-top: 28px; color: var(--muted); font-size: .75rem; }
+  @media (max-width: 520px) { .shop { grid-template-columns: 56px minmax(0, 1fr); gap: 0 8px; } }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>Boston Coffee Shops</h1>
+    <p id="sub"></p>
+  </header>
+  <div class="controls">
+    <div class="top">
+      <input type="search" id="q" placeholder="Search shops, streets, cuisines…">
+      <button class="chip" id="mapBtn" aria-pressed="false" title="Show a map of the shops in view">Map</button>
+    </div>
+    <div class="row">
+      <button class="chip" id="openChip" aria-pressed="false">Open now</button>
+      <button class="chip" id="wifiChip" aria-pressed="false">WiFi</button>
+      <button class="chip" id="outdoorChip" aria-pressed="false">Outdoor seating</button>
+      <details class="cities" id="cities"><summary class="chip" id="citiesLabel">All cities</summary><div class="menu" id="cityMenu"></div></details>
+      <select id="sort" title="Sort">
+        <option value="name">Name A–Z</option>
+        <option value="city">By city</option>
+        <option value="open">Open first</option>
+      </select>
+      <button class="clear" id="clear" hidden>Clear filters</button>
+      <span class="count" id="count"></span>
+    </div>
+  </div>
+  <div id="mapwrap" hidden><div id="map"></div></div>
+  <div id="list"></div>
+  <footer>Shop data &copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors (ODbL), refreshed occasionally. Not affiliated with any shop listed.</footer>
+</main>
+<script>
+(() => {
+  const data = window.SHOPS_DATA;
+  const $ = (id) => document.getElementById(id);
+  if (!data || !data.shops || !data.shops.length) {
+    $('list').innerHTML = '<p class="empty">No data yet. Run <code>node scripts/refresh.mjs</code> to generate <code>app/data/shops.js</code>. See README.md.</p>';
+    return;
+  }
+
+  const shops = data.shops;
+  const esc = (s = '') => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+
+  // --- opening_hours parsing (a small subset of the Cronicle format) ---
+  const DAYS = { mo: 1, tu: 2, we: 3, th: 4, fr: 5, sa: 6, su: 0 };
+  // Returns 'always', an array of 7 lists of [startMin, endMin] (end < start means over night),
+  // or null when the string can't be parsed.
+  function parseHours(s) {
+    if (!s) return null;
+    s = String(s).trim();
+    if (!s || /^(off|closed)$/i.test(s)) return null;
+    if (/24\/7/.test(s)) return 'always';
+    const perDay = Array.from({ length: 7 }, () => []);
+    for (const segRaw of s.split(';')) {
+      const seg = segRaw.trim();
+      if (!seg) continue;
+      const m = seg.match(/^([A-Za-z][A-Za-z,\s-]*?)\s+(\d.*)$/);
+      const dayPart = m ? m[1] : '';
+      const timePart = m ? m[2] : seg;
+      const dl = dayPart.toLowerCase().replace(/\s+/g, '');
+      if (dl === 'ph' || dl === 'sh') continue; // holidays and school holidays
+      const days = [];
+      if (dayPart) {
+        for (const tokRaw of dayPart.split(',')) {
+          const tok = tokRaw.trim().toLowerCase();
+          if (!tok) continue;
+          const parts = tok.split('-');
+          if (parts.length === 2) {
+            const a = DAYS[parts[0]], b = DAYS[parts[1]];
+            if (a === undefined || b === undefined) return null;
+            for (let d = a, guard = 0; guard < 8; d = (d + 1) % 7, guard++) { days.push(d); if (d === b) break; }
+          } else if (DAYS[tok] !== undefined) days.push(DAYS[tok]);
+          else return null;
+        }
+      } else for (let d = 0; d < 7; d++) days.push(d);
+      if (/^off$/i.test(timePart)) continue; // closed those days (the lists start empty)
+      const ranges = [];
+      const re = /(\d{1,2}):(\d{2})\s*(?:-|–|to)\s*(\d{1,2}):(\d{2})/gi;
+      let mm;
+      while ((mm = re.exec(timePart))) ranges.push([+mm[1] * 60 + +mm[2], +mm[3] * 60 + +mm[4]]);
+      if (!ranges.length) { if (/\d/.test(timePart)) return null; continue; }
+      for (const d of days) perDay[d].push(...ranges);
+    }
+    return perDay;
+  }
+  function openNow(ranges, now) {
+    if (!ranges) return null;
+    if (ranges === 'always') return true;
+    const dow = now.getDay();
+    const mins = now.getHours() * 60 + now.getMinutes();
+    for (const [a, b] of ranges[dow]) if (b > a ? mins >= a && mins < b : mins >= a) return true;
+    for (const [a, b] of ranges[(dow + 6) % 7]) if (b < a && mins < b) return true; // over from yesterday
+    return false;
+  }
+
+  for (const s of shops) {
+    s._ranges = parseHours(s.hours);
+    s._hay = [s.name, s.address, s.city, s.cuisine, s.note].join(' ').toLowerCase();
+  }
+  $('sub').textContent = `${shops.length} cafés · updated ${new Date(data.generatedAt).toLocaleDateString('en-US', { dateStyle: 'medium' })} · data © OpenStreetMap contributors`;
+
+  const cityCounts = Object.fromEntries(data.window.cities.map((c) => [c, 0]));
+  for (const s of shops) if (s.city in cityCounts) cityCounts[s.city]++;
+  $('cityMenu').innerHTML = data.window.cities.filter((c) => cityCounts[c]).map((c) =>
+    `<label><input type="checkbox" value="${esc(c)}">${esc(c)}<span>${cityCounts[c]}</span></label>`).join('');
+
+  // State lives in the URL hash, so a view can be bookmarked or shared and the back button undoes a change.
+  const state = { q: '', cities: new Set(), open: false, wifi: false, outdoor: false, sort: 'name', map: false };
+  const words = () => state.q.split(/\s+/).filter(Boolean);
+  function toHash() {
+    const p = new URLSearchParams();
+    if (state.q) p.set('q', state.q);
+    if (state.cities.size) p.set('city', [...state.cities].join(','));
+    if (state.open) p.set('open', '1');
+    if (state.wifi) p.set('wifi', '1');
+    if (state.outdoor) p.set('outdoor', '1');
+    if (state.sort !== 'name') p.set('sort', state.sort);
+    if (state.map) p.set('map', '1');
+    return p.toString();
+  }
+  function fromHash() {
+    const p = new URLSearchParams(location.hash.slice(1));
+    const allowed = data.window.cities;
+    Object.assign(state, {
+      q: (p.get('q') || '').toLowerCase(),
+      cities: new Set((p.get('city') || '').split(',').filter((v) => allowed.includes(v))),
+      open: p.get('open') === '1', wifi: p.get('wifi') === '1', outdoor: p.get('outdoor') === '1',
+      sort: ['name', 'city', 'open'].includes(p.get('sort')) ? p.get('sort') : 'name',
+      map: p.get('map') === '1',
+    });
+    $('q').value = state.q;
+    $('sort').value = state.sort;
+    $('cityMenu').querySelectorAll('input').forEach((i) => (i.checked = state.cities.has(i.value)));
+  }
+  let lastHash = null;
+  function saveHash(push) {
+    const h = toHash();
+    if (h === lastHash) return;
+    lastHash = h;
+    history[push ? 'pushState' : 'replaceState'](null, '', h ? '#' + h : location.pathname + location.search);
+  }
+  addEventListener('popstate', () => { fromHash(); lastHash = toHash(); render(false); });
+
+  // --- map ---
+  const hasL = !!window.L;
+  let map = null, markerLayer = null;
+  if (!hasL) { $('mapBtn').disabled = true; $('mapBtn').title = 'Map library failed to load (offline?)'; }
+  function initMap() {
+    map = L.map('map').setView([42.35, -71.09], 13);
+    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      maxZoom: 19,
+      attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
+    }).addTo(map);
+    markerLayer = L.layerGroup().addTo(map);
+  }
+  const popHtml = (s) => `<div class="pop"><strong>${esc(s.name)}</strong><br>${esc([s.address, s.city].filter(Boolean).join(', '))}<br>
+    <a href="${esc(s.mapsUrl)}" target="_blank" rel="noopener">Google Maps</a>${s.website ? ` · <a href="${esc(s.website)}" target="_blank" rel="noopener">Website</a>` : ''} · <a href="${esc(s.osmUrl)}" target="_blank" rel="noopener">OSM</a></div>`;
+  function updateMap(shown, now) {
+    if (!map) return;
+    markerLayer.clearLayers();
+    const pts = [];
+    const dark = matchMedia('(prefers-color-scheme: dark)').matches;
+    for (const s of shown) {
+      const open = openNow(s._ranges, now);
+      const color = open === null ? (dark ? '#7eaef0' : '#2463b8') : open ? '#1f8a5b' : '#8a8a82';
+      const m = L.circleMarker([s.lat, s.lon], { radius: 5, color: '#ffffff', weight: 1.5, fillColor: color, fillOpacity: 0.9 });
+      m.bindPopup(popHtml(s));
+      m.addTo(markerLayer);
+      pts.push([s.lat, s.lon]);
+    }
+    if (pts.length) map.fitBounds(pts, { padding: [30, 30], maxZoom: 15 });
+  }
+  function setMap(on) {
+    state.map = on;
+    $('mapwrap').hidden = !on;
+    $('mapBtn').setAttribute('aria-pressed', on);
+    if (on && hasL) {
+      if (!map) initMap();
+      setTimeout(() => { map.invalidateSize(); }, 0);
+    }
+  }
+
+  // --- rendering ---
+  let now = new Date();
+  function row(s) {
+    const open = openNow(s._ranges, now);
+    const status = open === null ? '<div class="time tba">—</div>' : open ? '<div class="time open">Open</div>' : '<div class="time closed">Closed</div>';
+    const badges = [
+      s.wifi ? '<span class="badge">WiFi</span>' : '',
+      s.outdoor ? '<span class="badge">Outdoor</span>' : '',
+      s.hours ? `<span class="hrs">${esc(s.hours)}</span>` : '',
+    ].join('');
+    const home = s.website || s.mapsUrl;
+    return `<article class="shop">
+      ${status}
+      <div>
+        <div class="title"><a href="${esc(home)}" target="_blank" rel="noopener">${esc(s.name)}</a></div>
+        <div class="sub">${esc([s.address, s.city].filter(Boolean).join(' · '))}</div>
+        <div class="sub">${badges}</div>
+      </div>
+      <div class="more">
+        ${s.note ? `<p class="note">${esc(s.note)}</p>` : ''}
+        ${s.cuisine || s.takeaway || s.wheelchair ? `<div class="sub">${[s.cuisine ? 'Cuisine: ' + esc(s.cuisine) : '', s.takeaway ? 'Takeaway' : '', s.wheelchair ? 'Wheelchair accessible' : ''].filter(Boolean).join(' · ')}</div>` : ''}
+        <div class="actions">
+          ${s.website ? `<a class="btn primary" href="${esc(s.website)}" target="_blank" rel="noopener">Website</a>` : ''}
+          ${s.phone ? `<a class="btn" href="tel:${esc(s.phone.replace(/[^\d+]/g, ''))}">${esc(s.phone)}</a>` : ''}
+          <a class="btn" href="${esc(s.mapsUrl)}" target="_blank" rel="noopener">Google Maps</a>
+          <a class="btn" href="${esc(s.osmUrl)}" target="_blank" rel="noopener">OpenStreetMap</a>
+        </div>
+      </div>
+    </article>`;
+  }
+
+  let shown = [];
+  function render(push = false) {
+    now = new Date();
+    const ws = words();
+    shown = shops.filter((s) =>
+      (!state.cities.size || state.cities.has(s.city)) &&
+      (!state.open || openNow(s._ranges, now) === true) &&
+      (!state.wifi || s.wifi) &&
+      (!state.outdoor || s.outdoor) &&
+      ws.every((w) => s._hay.includes(w)));
+    const sorter = {
+      name: (a, b) => a.name.localeCompare(b.name),
+      city: (a, b) => a.city.localeCompare(b.city) || a.name.localeCompare(b.name),
+      open: (a, b) => (openNow(b._ranges, now) === true) - (openNow(a._ranges, now) === true) || a.name.localeCompare(b.name),
+    }[state.sort];
+    shown.sort(sorter);
+
+    $('openChip').setAttribute('aria-pressed', state.open);
+    $('wifiChip').setAttribute('aria-pressed', state.wifi);
+    $('outdoorChip').setAttribute('aria-pressed', state.outdoor);
+    const places = [...state.cities];
+    $('citiesLabel').textContent = !places.length ? 'All cities' : places.length <= 2 ? places.join(', ') : `${places.length} cities`;
+    $('citiesLabel').setAttribute('aria-pressed', places.length > 0);
+    const active = [state.q, state.open, state.wifi, state.outdoor].filter(Boolean).length + state.cities.size + (state.sort !== 'name' ? 1 : 0);
+    $('clear').hidden = !active;
+    $('count').textContent = `${shown.length} shown`;
+    saveHash(push);
+
+    $('list').innerHTML = shown.length ? shown.map(row).join('') : '<p class="empty">No shops match these filters.</p>';
+    if (state.map && map) updateMap(shown, now);
+  }
+
+  let typing;
+  $('q').addEventListener('input', (ev) => {
+    clearTimeout(typing);
+    typing = setTimeout(() => { state.q = ev.target.value.toLowerCase().trim(); render(false); }, 150);
+  });
+  $('openChip').addEventListener('click', () => { state.open = !state.open; render(true); });
+  $('wifiChip').addEventListener('click', () => { state.wifi = !state.wifi; render(true); });
+  $('outdoorChip').addEventListener('click', () => { state.outdoor = !state.outdoor; render(true); });
+  $('sort').addEventListener('change', (ev) => { state.sort = ev.target.value; render(true); });
+  $('mapBtn').addEventListener('click', () => { setMap(!state.map); render(false); });
+  $('cityMenu').addEventListener('change', (ev) => {
+    ev.target.checked ? state.cities.add(ev.target.value) : state.cities.delete(ev.target.value);
+    render(true);
+  });
+  $('clear').addEventListener('click', () => {
+    Object.assign(state, { q: '', open: false, wifi: false, outdoor: false, sort: 'name' });
+    state.cities.clear();
+    $('q').value = '';
+    $('sort').value = 'name';
+    $('cityMenu').querySelectorAll('input').forEach((i) => (i.checked = false));
+    render(true);
+  });
+  $('list').addEventListener('click', (ev) => {
+    if (ev.target.closest('a, button')) return;
+    const r = ev.target.closest('.shop');
+    if (r) r.classList.toggle('open-row');
+  });
+  document.addEventListener('click', (ev) => {
+    for (const d of document.querySelectorAll('details[open]')) if (!d.contains(ev.target)) d.open = false;
+  });
+
+  fromHash();
+  setMap(state.map);
+  render(false);
+})();
+</script>
+</body>
+</html>

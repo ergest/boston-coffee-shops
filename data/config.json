@@ -1,0 +1,59 @@
+{
+  "title": "Boston Coffee Shops",
+  "cities": [
+    "Boston",
+    "Cambridge",
+    "Somerville",
+    "Brookline",
+    "Medford",
+    "Malden"
+  ],
+  "bbox": [42.28, -71.22, 42.45, -71.02],
+  "overpass": [
+    "https://overpass-api.de/api/interpreter"
+  ],
+  "hideChains": [
+    "Starbucks",
+    "Dunkin",
+    "Dunkin Donuts",
+    "Tim Hortons",
+    "Caffe Nero",
+    "Capital One Cafe",
+    "Honey Dew Donuts",
+    "Marylou's Coffee"
+  ],
+  "excludeCuisines": [
+    "bubble_tea"
+  ],
+  "neighborhoodsToCity": {
+    "Allston": "Boston",
+    "Back Bay": "Boston",
+    "Beacon Hill": "Boston",
+    "Brighton": "Boston",
+    "Charlestown": "Boston",
+    "Chestnut Hill": "Boston",
+    "Chinatown": "Boston",
+    "Dorchester": "Boston",
+    "Downtown": "Boston",
+    "East Boston": "Boston",
+    "Fenway": "Boston",
+    "Hyde Park": "Boston",
+    "Jamaica Plain": "Boston",
+    "Mattapan": "Boston",
+    "Mission Hill": "Boston",
+    "North End": "Boston",
+    "Roxbury": "Boston",
+    "Roslindale": "Boston",
+    "Seaport": "Boston",
+    "South Boston": "Boston",
+    "South End": "Boston",
+    "West End": "Boston",
+    "West Roxbury": "Boston",
+    "Auburndale": "Newton",
+    "East Cambridge": "Cambridge",
+    "Newton Centre": "Newton",
+    "Newton Highlands": "Newton",
+    "Newtonville": "Newton",
+    "West Newton": "Newton"
+  }
+}
