@@ -40,7 +40,14 @@
   "reason": "tea shop (chain)"
  },
  "c7e73afc77": {
-  "reviewed": true
+  "reviewed": true,
+  "website": "https://artsatthearmory.org/",
+  "evidence": {
+   "url": "https://artsatthearmory.org/",
+   "quotes": [
+    "ROOTED Armory Café"
+   ]
+  }
  },
  "383376ec7b": {
   "hide": true,
@@ -169,7 +176,14 @@
   "reason": "bakery"
  },
  "33b0e7ddcf": {
-  "reviewed": true
+  "reviewed": true,
+  "website": "https://www.briannascafe.co/",
+  "evidence": {
+   "url": "https://www.briannascafe.co/",
+   "quotes": [
+    "Brianna's Cafe"
+   ]
+  }
  },
  "8d4d39452b": {
   "reviewed": true
@@ -194,7 +208,14 @@
   "reviewed": true
  },
  "e654a2064a": {
-  "reviewed": true
+  "reviewed": true,
+  "website": "https://www.bc.edu/bc-web/offices/aux-services/sites/dining/locations/cafe-129.html",
+  "evidence": {
+   "url": "https://www.bc.edu/bc-web/offices/aux-services/sites/dining/locations/cafe-129.html",
+   "quotes": [
+    "Cafe 129 - Dining Services - Boston College"
+   ]
+  }
  },
  "bf19fd2873": {
   "reviewed": true
@@ -204,7 +225,14 @@
   "reason": "hotel restaurant (Battery Wharf)"
  },
  "0d9b80e411": {
-  "reviewed": true
+  "reviewed": true,
+  "website": "http://www.cafebarada.net/",
+  "evidence": {
+   "url": "http://www.cafebarada.net/",
+   "quotes": [
+    "Cafe Barada"
+   ]
+  }
  },
  "76068bf8e7": {
   "reviewed": true
@@ -505,7 +533,13 @@
   "reason": "bakery"
  },
  "e6c81b6194": {
-  "website": ""
+  "website": "https://www.bc.edu/bc-web/offices/aux-services/sites/dining/locations/hillside-cafe.html",
+  "evidence": {
+   "url": "https://www.bc.edu/bc-web/offices/aux-services/sites/dining/locations/hillside-cafe.html",
+   "quotes": [
+    "Hillside Cafe - Dining Services - Boston College"
+   ]
+  }
  },
  "7e13ee7db2": {
   "reviewed": true
@@ -569,7 +603,14 @@
   "reason": "juice bar"
  },
  "f7c50944ac": {
-  "reviewed": true
+  "reviewed": true,
+  "website": "https://kaoricafe.toast.site/",
+  "evidence": {
+   "url": "https://kaoricafe.toast.site/",
+   "quotes": [
+    "Kaori Cafe Skip to Main content"
+   ]
+  }
  },
  "f6cedf7ad5": {
   "reviewed": true

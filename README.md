@@ -45,6 +45,7 @@ node scripts/refresh.mjs --keep     # keep work/ for debugging
 node scripts/refresh.mjs --force    # publish even if the gate complains
 node scripts/refresh.mjs --fetch-only
 node scripts/gaps.mjs --fetch       # list data gaps and fetch candidate pages
+node scripts/discover-websites.mjs  # find websites for shops missing one (Firecrawl credits)
 node scripts/check.mjs              # re-verify curated gap-fill evidence
 open app/index.html                 # or serve the repo and visit /app/
 ```
@@ -85,6 +86,14 @@ the candidate pages, fill what the pages support, and record it in `data/curated
 `evidence` block. `node scripts/check.mjs` re-verifies those quotes against the live pages
 later, so a site redesign shows up as a stale entry instead of silently wrong data. Shops
 whose pages don't state something (most don't state WiFi) keep the gap.
+
+**Website discovery** (`scripts/discover-websites.mjs`) searches for the sites of shops that
+have none — 2 Firecrawl credits per shop, resumable. A site is only recorded when the fetched
+page proves it is the shop's own: the page text carries the shop's name plus its city, street
+or postcode, and the page title or domain carries a name token (blocks listicles that merely
+mention the shop). Directories, review sites and delivery apps are on a skip list; whatever
+is found lands in `work/websites.json` for review before anything is merged into
+curated.json with evidence.
 
 **Triage decisions are recorded once.** Every shop reviewed gets an entry in
 `data/curated.json`, so no question is asked twice — new shops show up under "Not yet triaged"

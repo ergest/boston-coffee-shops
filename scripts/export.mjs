@@ -31,7 +31,9 @@ if (existsSync(prevPath)) {
 }
 
 const shops = [];
+const drop = new Set(cfg.dropCities || []);
 for (const s of data.shops) {
+  if (drop.has(s.city)) continue; // config dropCities applies on export too, without a re-fetch
   const c = curated[s.id];
   if (c && c.hide) continue;
   // Curated overrides win over the fetched values; evidence for fills lives in

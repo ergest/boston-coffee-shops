@@ -27,6 +27,14 @@
   "excludeCuisines": [
     "bubble_tea"
   ],
+  "dropCities": [
+    "Arlington",
+    "Chelsea",
+    "Lexington",
+    "Melrose",
+    "Watertown",
+    "Other"
+  ],
   "neighborhoodsToCity": {
     "Allston": "Boston",
     "Back Bay": "Boston",

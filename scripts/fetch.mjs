@@ -60,7 +60,9 @@ if (!cafes.length) throw new Error('the café query returned nothing; refusing t
 console.error(`fetch: ${cafes.length} café elements`);
 
 // Candidate cities: the configured ones plus whatever addr:city values turn up in the data
-// (Boston neighborhoods fold into Boston via config).
+// (Boston neighborhoods fold into Boston via config). Cities in dropCities are skipped —
+// their shops are excluded anyway, so their membership queries would be wasted calls.
+const drop = new Set(cfg.dropCities || []);
 const candSet = new Set(cfg.cities);
 for (const el of cafes) {
   const ac = el.tags && el.tags['addr:city'];
@@ -68,7 +70,7 @@ for (const el of cafes) {
   const c = titleCase(ac.trim());
   candSet.add(cfg.neighborhoodsToCity[c] || c);
 }
-const candidates = [...cfg.cities, ...[...candSet].filter((c) => !cfg.cities.includes(c)).sort()];
+const candidates = [...cfg.cities, ...[...candSet].filter((c) => !cfg.cities.includes(c))].filter((c) => !drop.has(c)).sort();
 
 // Which cafés lie inside each city? One tiny query per city; a failure only costs that city's
 // boundary match (those shops fall back to addr:city), it never fails the run.
@@ -118,11 +120,13 @@ for (const el of cafes) {
   const lon = el.lon ?? (el.center && el.center.lon);
   if (lat == null || lon == null) continue;
   const address = [t['addr:housenumber'], t['addr:street']].filter(Boolean).join(' ');
+  const city = cityOf(el, t['addr:city']);
+  if (drop.has(city)) continue; // dropped city (config dropCities), incl. unassigned "Other"
   const idKey = address ? `${norm(t.name)}|${norm(address)}` : `${norm(t.name)}|${lat.toFixed(3)}|${lon.toFixed(3)}`;
   const shop = {
     id: createHash('sha1').update(idKey).digest('hex').slice(0, 10),
     name: String(t.name).trim(),
-    city: cityOf(el, t['addr:city']),
+    city,
     lat: +lat.toFixed(6),
     lon: +lon.toFixed(6),
     address,
