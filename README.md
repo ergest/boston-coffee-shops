@@ -22,7 +22,9 @@ flowchart LR
 | Step | What it does |
 |---|---|
 | `fetch` | One Overpass query for every `amenity=cafe` inside the bounding box, then one small per-city membership query (`out ids`, polygon math server-side) so each shop gets a city. Drops chains, boba and disused entries; dedupes node/building pairs. Writes `work/shops.json`. |
-| `export` | Merges `data/curated.json` (hand notes, removals), computes Google Maps links, runs the gate, writes `app/data/shops.json` and `app/data/shops.js` (`window.SHOPS_DATA`, so the app works from `file://` too). |
+| `export` | Merges `data/curated.json` (hand notes, removals, gap fills), computes Google Maps links, runs the gate, writes `app/data/shops.json` and `app/data/shops.js` (`window.SHOPS_DATA`, so the app works from `file://` too). |
+| `gaps` | Lists the data gaps in the published data: shops missing hours, a city or a website, plus shops not yet triaged. With `--fetch`, also fetches the websites of shops missing hours into `work/pages/` (one request a second). |
+| `check` | Re-verifies the evidence behind curated gap fills: refetches each evidence page and asserts every quoted substring still appears in the page text. Reports stale entries; edits nothing. |
 | gate | Refuses to publish if the shop count fell by more than half since the last good export (a broken endpoint or query change), and warns when a configured city empties out — `app/data` keeps the last good data. |
 
 The app is a single HTML file: search, city multi-select, Open-now / WiFi / Outdoor-seating
@@ -39,9 +41,11 @@ Requires Node 18+ (uses global `fetch`). From the repository root:
 
 ```sh
 node scripts/refresh.mjs            # fetch + export, removes work/ afterwards
-node scripts/refresh.mjs --keep     # keep work/shops.json for debugging
+node scripts/refresh.mjs --keep     # keep work/ for debugging
 node scripts/refresh.mjs --force    # publish even if the gate complains
 node scripts/refresh.mjs --fetch-only
+node scripts/gaps.mjs --fetch       # list data gaps and fetch candidate pages
+node scripts/check.mjs              # re-verify curated gap-fill evidence
 open app/index.html                 # or serve the repo and visit /app/
 ```
 
@@ -70,19 +74,41 @@ it that way if you point it at other instances.
 - `neighborhoodsToCity`: folds `addr:city` neighborhood names (Allston, Newtonville, …) into
   their city when the boundary match misses.
 
-## Curating
+## Data quality
 
-`data/curated.json` is keyed by shop id (see `app/data/shops.json`):
+Coffee shops don't change fast, so the data is curated in place rather than re-scraped often.
+
+**Filling gaps** follows the boston-events rule: a gap (missing hours, WiFi, outdoor seating)
+is filled only from a fetched page, and every saved value is backed by a quote that appears
+verbatim in that page's text. Run `node scripts/gaps.mjs --fetch` to list the gaps and fetch
+the candidate pages, fill what the pages support, and record it in `data/curated.json` with an
+`evidence` block. `node scripts/check.mjs` re-verifies those quotes against the live pages
+later, so a site redesign shows up as a stale entry instead of silently wrong data. Shops
+whose pages don't state something (most don't state WiFi) keep the gap.
+
+**Triage decisions are recorded once.** Every shop reviewed gets an entry in
+`data/curated.json`, so no question is asked twice — new shops show up under "Not yet triaged"
+in the gaps report, everything already reviewed stays put.
 
 ```json
 {
-  "a1b2c3d4e5": { "note": "Known for their cold brew; outlet by the window.", "hide": false }
+  "a1b2c3d4e5": { "note": "Known for their cold brew; outlet by the window." },
+  "f6bfb9f8e7": { "hide": true, "reason": "chain" },
+  "7b0d6c0583": {
+    "hours": "Mo-Fr 07:00-20:00; Sa-Su 08:00-20:00",
+    "evidence": { "url": "https://www.bonspecialtycoffee.com/", "quotes": ["Monday to Friday 7 AM to 8 PM"] }
+  },
+  "8e0d1718e6": { "website": "" }
 }
 ```
 
-`note` shows up in the shop's expanded row; `hide: true` removes the shop from the site
-without touching the fetch. Curated answers survive every refresh — the fetch never writes to
-this file.
+- `note` shows in the shop's expanded row; `name` overrides the shop name.
+- `hide: true` removes the shop from the site without touching the fetch; `reason` records why.
+- `hours`, `wifi`, `outdoor` override the fetched values — fills carry `evidence` (see check.mjs).
+- `"website": ""` clears a dead or social-media-only link.
+- `reviewed: true` records "looked at this, it's a real shop" — nothing else.
+
+Curated answers survive every refresh — the fetch never writes to this file.
 
 ## License
 

@@ -34,8 +34,15 @@ const shops = [];
 for (const s of data.shops) {
   const c = curated[s.id];
   if (c && c.hide) continue;
+  // Curated overrides win over the fetched values; evidence for fills lives in
+  // curated.json itself (see check.mjs), not in the published data.
   if (c && c.name) s.name = c.name;
   if (c && c.note) s.note = c.note;
+  if (c && c.hours) s.hours = c.hours;
+  if (c && typeof c.wifi === 'boolean') s.wifi = c.wifi;
+  if (c && typeof c.outdoor === 'boolean') s.outdoor = c.outdoor;
+  // An empty-string website in curated.json clears a dead or social-media link.
+  if ('website' in c) s.website = c.website || '';
   s.mapsUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(s.address ? `${s.name}, ${s.address}, ${s.city}, MA` : `${s.lat},${s.lon}`)}`;
   shops.push(s);
 }

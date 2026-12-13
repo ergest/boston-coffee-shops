@@ -20,7 +20,9 @@
     "Caffe Nero",
     "Capital One Cafe",
     "Honey Dew Donuts",
-    "Marylou's Coffee"
+    "Marylou's Coffee",
+    "Peet's Coffee",
+    "Cotti Coffee"
   ],
   "excludeCuisines": [
     "bubble_tea"
